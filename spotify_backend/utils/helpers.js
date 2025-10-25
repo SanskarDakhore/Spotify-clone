@@ -1,11 +1,3 @@
-const jwt = require("jsonwebtoken");
-
-exports = {}
-
-exports.getToken = async(email, user) => {
-//assume this code is complete
-    const token = jwt.sign({identifier : user._id});
-    return token;
-};
-
-module.exports = exports ;
+// This file is kept for backward compatibility but is no longer used
+// Token generation is now handled directly in the auth routes
+module.exports = {};

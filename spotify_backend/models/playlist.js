@@ -1,44 +1,37 @@
 const mongoose = require("mongoose");
 
-const Playlist  = new mongoose.Schema({
-    Name:{
-        type:String,
-        require:true,
-    },
-    thumbnail:{
+const Playlist = new mongoose.Schema({
+    name: {
         type: String,
-        require: true,
+        required: true,
     },
-
-    // track :{
-    //     type: String,
-    //     require: true,
-    // },
-
-    owner:{
-        type:mongoose.Types.ObjectId,
-        ref: "User",
-        
+    thumbnail: {
+        type: String,
+        required: true,
     },
-    
-    // 1. playlist mein songs konse hai;
-    // 2. playlist collaborator
-
-    songs:[
+    owner: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "user",
+    },
+    songs: [
         {
-        type:mongoose.Types.ObjectId,
-        ref : "song",
-    },
-],
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "song",
+        }
+    ],
     collaborators: [
         {
-        type: mongoose.Types.ObjectId,
-        ref : "user",
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "user",
+        }
+    ],
+    visibility: {
+        type: String,
+        enum: ["public", "private"],
+        default: "public"
     }
-],
-});
-
+}, { timestamps: true });
 
 const PlaylistModel = mongoose.model("Playlist", Playlist);
 
-module.exports(SongModel);
+module.exports = PlaylistModel;

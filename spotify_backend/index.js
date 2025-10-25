@@ -1,63 +1,77 @@
-// npm init  : package.json  -- Tish is a node project;.
-// npm i express : express.js package install hogaya --  project came to know we are using express
-
+// Import required modules
 const express = require("express");
-const mongoose  = require("mongoose");
+const mongoose = require("mongoose");
 const passport = require("passport");
 require("dotenv").config();
-const user = require("./models/User.js");
-const JwtStrategy = require('passport-jwt').Strategy,
-    ExtractJwt = require('passport-jwt').ExtractJwt;
+const User = require("./models/User.js");
+const JwtStrategy = require('passport-jwt').Strategy;
+const ExtractJwt = require('passport-jwt').ExtractJwt;
+const cors = require('cors');
+const errorHandler = require('./middleware/errorHandler');
+
+// Import routes
+const authRoutes = require('./routes/auth');
+const songRoutes = require('./routes/songs');
+const playlistRoutes = require('./routes/playlists');
+
+// Initialize express app
 const app = express();
-const port = 8000;
+const port = process.env.PORT || 8000;
 
-// console.log(process.env);
+// Middleware
+app.use(cors());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
-// Connect mongoDB
-//mongoose.connect takes 2 arguments : 1. which db to connect to (db,url), 2. Connection option 
+// Connect to MongoDB
+const mongoURI = `mongodb+srv://yashd:${process.env.MONGO_PASSWORD}@spotifydb.b6mkhvt.mongodb.net/spotify_db?retryWrites=true&w=majority&appName=SpotifyDB`;
 
-
-
-mongoose.connect("mongodb+srv://yashd:" + process.env.MONGO_PASSWORD + "@spotifydb.b6mkhvt.mongodb.net/?retryWrites=true&w=majority&appName=SpotifyDB")
+mongoose.connect(mongoURI)
     .then(() => {
-        console.log("Connected to Mongo! : DB = Spotify_DB");
+        console.log("Connected to MongoDB! Database = spotify_db");
     })
     .catch((err) => {
-        console.error("Error While Connecting to Mongo:", err);
+        console.error("Error while connecting to MongoDB:", err);
+        process.exit(1); // Exit if cannot connect to database
     });
 
-//Setup passport JWT
-
-let opts = {}
+// Setup passport JWT
+let opts = {};
 opts.jwtFromRequest = ExtractJwt.fromAuthHeaderAsBearerToken();
-opts.secretOrKey = "yashkey";
-passport.use(
-    new JwtStrategy(opts, function(jwt_payload, done) {
-    User.findOne({id: jwt_payload.sub}, function(err, user) {
-        //done(error,doesTheUserExist)
-        if (err) {
-            return done(err, false);
-        }
+opts.secretOrKey = process.env.JWT_SECRET || "yashkey";
+
+passport.use(new JwtStrategy(opts, async function(jwt_payload, done) {
+    try {
+        const user = await User.findById(jwt_payload.id);
         if (user) {
             return done(null, user);
         } else {
             return done(null, false);
-            // or you could create a new account
         }
-    });
+    } catch (error) {
+        return done(error, false);
+    }
 }));
 
-// API : GET type : / :return text "Hello World"
-app.get("/",(req, res)=>{
-    // req contains all data for request 
-    // res contains all data for response
+app.use(passport.initialize());
 
-    res.send("Hello World")
+// Routes
+app.get("/", (req, res) => {
+    res.status(200).json({ 
+        message: "Welcome to Spotify Clone API", 
+        version: "1.0.0" 
+    });
 });
 
-//Now we want to tell express that our server will be 8000
-app.listen(port, () =>{
-    console.log("App is running on port " + port);
-})
+// API Routes
+app.use('/auth', authRoutes);
+app.use('/songs', songRoutes);
+app.use('/playlists', playlistRoutes);
 
+// Error handling middleware (should be last)
+app.use(errorHandler);
 
+// Start server
+app.listen(port, () => {
+    console.log(`Spotify Clone API is running on port ${port}`);
+});
